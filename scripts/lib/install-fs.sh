@@ -62,6 +62,7 @@ staged_path_is_installable() {
 # for.
 privileged_copy_tree() {
     local src="${1%/}" dest="$2" escaping status=0
+    local allow_theme_paths="${3:-false}"
 
     [[ -d "$src" && ! -L "$src" && -d "$dest" ]] || return 1
 
@@ -79,7 +80,9 @@ privileged_copy_tree() {
     # below trusts the tree's own layout, and the tree is this user's to shape.
     local entry
     while IFS= read -r entry; do
-        staged_path_is_installable "${entry#"$src"/}" || return 1
+        if [[ "$allow_theme_paths" != "true" ]]; then
+            staged_path_is_installable "${entry#"$src"/}" || return 1
+        fi
     done < <(find "$src" -mindepth 1 \( -type f -o -type l \) -print 2>/dev/null)
 
     caelestia_sudo bash -s -- "$src" "$dest" << 'EOF' || status=$?
